@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Setor Boneleiro - Pagamento</title>
+    <style>
+        /* Mantive os estilos existentes e adicionei alguns novos */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f4f4;
+            overflow-x: hidden;
+        }
+        header {
+            background-color: #333;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            position: relative;
+        }
+        .hamburger {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            z-index: 1001;
+        }
+        .hamburger span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background-color: white;
+            margin: 5px 0;
+            transition: 0.3s;
+        }
+        .menu-lateral {
+            position: fixed;
+            top: 0;
+            left: -250px;
+            width: 250px;
+            height: 100%;
+            background-color: #555;
+            transition: 0.3s;
+            z-index: 1000;
+            padding-top: 60px;
+        }
+        .menu-lateral.active {
+            left: 0;
+        }
+        .menu-lateral a {
+            color: white;
+            padding: 14px 20px;
+            text-decoration: none;
+            display: block;
+            border-bottom: 1px solid #777;
+        }
+        .menu-lateral a:hover {
+            background-color: #777;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.active {
+            display: block;
+        }
+        main {
+            max-width: 900px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 0 10px #ccc;
+        }
+        h1, h2 {
+            color: #7a7979;
+        }
+        .bonés-lista {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .boné {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 200px;
+            padding: 10px;
+            background: #fafafa;
+            text-align: center;
+        }
+        .boné img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+        .btn-comprar, .btn-add-to-cart {
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+            margin-top: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        .btn-comprar:hover, .btn-add-to-cart:hover {
+            background-color: #45a049;
+        }
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        .quantity-controls button {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        .quantity-controls input {
+            width: 50px;
+            text-align: center;
+        }
+        .subtotal {
+            font-weight: bold;
+            color: #4CAF50;
+            margin-top: 5px;
+        }
+        section {
+            display: none;
+        }
+        section.active {
+            display: block;
+        }
+        /* Estilos para a seção do carrinho */
+        #carrinho ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        #carrinho ul li {
+            border-bottom: 1px solid #ddd;
+            padding: 8px 0;
+            font-size: 16px;
+        }
+        #carrinho-total {
+            font-weight: bold;
+            font-size: 18px;
+            margin-top: 15px;
+        }
+        #carrinho button {
+            margin: 10px 10px 0 0;
+            padding: 8px 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: none;
+            background-color: #4CAF50;
+            color: white;
+            font-size: 14px;
+        }
+        #carrinho button:hover {
+            background-color: #45a049;
+        }
+        /* Ícone carrinho no header */
+        #cart-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: white;
+            font-size: 24px;
+            user-select: none;
+            z-index: 1002;
+        }
+        #cart-count {
+            background: red;
+            color: white;
+            padding: 2px 7px;
+            border-radius: 50%;
+            font-weight: bold;
+            position: relative;
+            top: -10px;
+            left: -5px;
+            font-size: 14px;
+            display: inline-block;
+            min-width: 20px;
+            text-align: center;
+        }
+        @media (max-width: 600px) {
+            .menu-lateral {
+                width: 200px;
+            }
+            .hamburger {
+                left: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <h1><strong>Setor Boneleiro</strong></h1>
+        <div id="cart-icon" title="Ver carrinho">🛒<span id="cart-count">0</span></div>
+    </header>
+
+    <nav class="menu-lateral" id="menu-lateral">
+        <a href="#" id="link-vendas"><strong>Faça Seu Pedido</strong></a>
+        <a href="#" id="link-vagas"><strong>Trabalhe Conosco</strong></a>
+        <a href="#" id="link-divulgacao"><strong>Divulgação</strong></a>
+        <a href="#" id="link-pagamento"><strong>Pagamento</strong></a>
+    </nav>
+
+    <div class="overlay" id="overlay"></div>
+
+    <main>
+        <section id="vendas" class="active">
+            <div class="bonés-lista">
+                <div class="boné">
+                    <img src="https://m.media-amazon.com/images/I/4141khWFxFL._SY1000_.jpg" alt="Boné Clássico Preto" />
+                    <h3>Boné Clássico Preto</h3>
+                    <p>Boné preto com logo bordado. Tamanho ajustável.</p>
+                    <strong>R$ 49,90</strong><br>
+                    <div class="quantity-controls">
+                        <button onclick="decreaseQuantity(1)">-</button>
+                        <input type="number" id="quantity-1" value="1" min="1" max="10" onchange="updateSubtotal(1)">
+                        <button onclick="increaseQuantity(1)">+</button>
+                    </div>
+                    <span class="subtotal" id="subtotal-1">Subtotal: R$ 49,90</span>
+                    <button class="btn-add-to-cart" onclick="addToCart(1, 'Boné Clássico Preto', 49.90)">Adicionar ao Carrinho</button>
+                </div>
+                <div class="boné">
+                    <img src="https://hurdle.com.br/wp-content/uploads/2019/05/Bone-trucker-de-tela-todo-azul-royal-One-color-perfil.jpg" alt="Boné Trucker Azul" />
+                    <h3>Boné Trucker Azul</h3>
+                    <p>Boné estilo trucker com tela respirável.</p>
+                    <strong>R$ 59,90</strong><br>
+                    <div class="quantity-controls">
+                        <button onclick="decreaseQuantity(2)">-</button>
+                        <input type="number" id="quantity-2" value="1" min="1" max="10" onchange="updateSubtotal(2)">
+                        <button onclick="increaseQuantity(2)">+</button>
+                    </div>
+                    <span class="subtotal" id="subtotal-2">Subtotal: R$ 59,90</span>
+                    <button class="btn-add-to-cart" onclick="addToCart(2, 'Boné Trucker Azul', 59.90)">Adicionar ao Carrinho</button>
+                </div>
+                <div class="boné">
+                    <img src="https://http2.mlstatic.com/D_818953-MLB86290105960_062025-O.jpg" alt="Boné Snapback Vermelho" />
+                    <h3>Boné Snapback Vermelho</h3>
+                    <p>Boné snapback com ajuste na parte traseira.</p>
+                    <strong>R$ 69,90</strong><br>
+                    <div class="quantity-controls">
+                        <button onclick="decreaseQuantity(3)">-</button>
+                        <input type="number" id="quantity-3" value="1" min="1" max="10" onchange="updateSubtotal(3)">
+                        <button onclick="increaseQuantity(3)">+</button>
+                    </div>
+                    <span class="subtotal" id="subtotal-3">Subtotal: R$ 69,90</span>
+                    <button class="btn-add-to-cart" onclick="addToCart(3, 'Boné Snapback Vermelho', 69.90)">Adicionar ao Carrinho</button>
+                </div>
+                <div class="boné">
+                    <img src="https://cdn.awsli.com.br/600x700/2553/2553855/produto/369141126/whatsapp-image-2025-08-29-at-17-08-16-f0heosuln8.jpeg" alt="Bonés edição limitada de Outono" />
+                    <h3>Bonés edição limitada de Outono</h3>
+                    <p>Boné Personalizado logo marca.</p>
+                    <strong>R$ 43,90</strong><br>
+                    <div class="quantity-controls">
+                        <button onclick="decreaseQuantity(4)">-</button>
+                        <input type="number" id="quantity-4" value="1" min="1" max="10" onchange="updateSubtotal(4)">
+                        <button onclick="increaseQuantity(4)">+</button>
+                    </div>
+                    <span class="subtotal" id="subtotal-4">Subtotal: R$ 43,90</span>
+                    <button class="btn-add-to-cart" onclick="addToCart(4, 'Bonés edição limitada de Outono', 43.90)">Adicionar ao Carrinho</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção separada para carrinho -->
+        <section id="carrinho">
+            <h2>Itens no Carrinho</h2>
+            <ul id="carrinho-itens"></ul>
+            <p id="carrinho-total">Total: R$ 0,00</p>
+            <button onclick="showSection('vendas')">Continuar Comprando</button>
+            <button onclick="showSection('pagamento')">Ir para Pagamento</button>
+        </section>
+
+        <section id="vagas">
+            <h2>Vagas de Emprego</h2>
+            <ul class="vagas-lista">
+                <li class="vaga">
+                    <h3>Vendedor(a) de Bonés</h3>
+                    <p><strong>Descrição:</strong> Atendimento ao cliente, organização do estoque e vendas no balcão.</p>
+                    <p><strong>Requisitos:</strong> Boa comunicação, experiência em vendas é um diferencial.</p>
+                </li>
+                <li class="vaga">
+                    <h3>Estoquista</h3>
+                    <p><strong>Descrição:</strong> Controle e organização do estoque de bonés, recebimento de mercadorias.</p>
+                    <p><strong>Requisitos:</strong> Organização, atenção aos detalhes.</p>
+                </li>
+                <li class="vaga">
+                    <h3>Designer de Bonés</h3>
+                    <p><strong>Descrição:</strong> Criação de estampas e modelos exclusivos para bonés.</p>
+                    <p><strong>Requisitos:</strong> Conhecimento em design gráfico e ferramentas como Photoshop ou Illustrator.</p>
+                </li>
+                <li class="vaga">
+                    <h3>Marketing Digital</h3>
+                    <p><strong>Descrição:</strong> Gestão das redes sociais, campanhas online e divulgação dos produtos.</p>
+                    <p><strong>Requisitos:</strong> Experiência em marketing digital e redes sociais.</p>
+                </li>
+            </ul>
+        </section>
+
+        <section id="divulgacao">
+            <h2>Divulgação e Promoções</h2>
+            <ul class="vagas-lista">
+                <li class="divulgacao-item">
+                    <h3>Promoção Especial: 20% OFF em Bonés Clássicos</h3>
+                    <p><strong>Detalhes:</strong> Aproveite o desconto em todos os bonés clássicos até o final do mês. Use o código: CLASSICO20.</p>
+                    <p><strong>Período:</strong> 01/10/2025 a 31/10/2025.</p>
+                    <img src="https://m.media-amazon.com/images/I/41PAj5IiYfL._SY1000_.jpg" alt="Promoção bones Classicos" style="width: 100%; max-width: 300px;" />
+                </li>
+                <li class="divulgacao-item">
+                    <h3>Parceria com Influencers</h3>
+                    <p><strong>Detalhes:</strong> Siga nossas redes sociais para ver reviews e unboxings de bonés pelos nossos parceiros.</p>
+                    <p><strong>Redes:</strong> Instagram: @setorboneleiro | TikTok: @setorboneleiro.</p>
+                </li>
+                <li class="divulgacao-item">
+                    <h3>Campanha de Lançamento: Nova Coleção Outono</h3>
+                    <p><strong>Detalhes:</strong> Novos modelos com estampas exclusivas chegando em breve. Fique ligado!</p>
+                    <p><strong>Data de Lançamento:</strong> 15/11/2025.</p>
+                    <img src="https://cdn.awsli.com.br/2500x2500/2553/2553855/produto/369141979/whatsapp-image-2025-08-29-at-5-12-46-pm-i3xztodjd9.jpeg" alt="Nova Coleção Outono" style="width: 100%; max-width: 300px;" />
+                </li>
+                <li class="divulgacao-item">
+                    <h3>Newsletter Exclusiva</h3>
+                    <p><strong>Detalhes:</strong> Cadastre-se para receber promoções e novidades diretamente no seu e-mail.</p>
+                    <p><strong>Benefício:</strong> Frete grátis na primeira compra para assinantes.</p>
+                </li>
+            </ul>
+        </section>
+
+        <section id="pagamento">
+            <h2>Pagamento</h2>
+            <form class="pagamento-form">
+                <label for="nome">Nome Completo:</label>
+                <input type="text" id="nome" name="nome" required />
+
+                <label for="cartao">Número do Cartão:</label>
+                <input type="text" id="cartao" name="cartao" maxlength="19" required />
+
+                <label for="validade">Validade:</label>
+                <input type="month" id="validade" name="validade" required />
+
+                <label for="cvv">CVV:</label>
+                <input type="text" id="cvv" name="cvv" maxlength="4" required />
+
+                <button type="submit">Finalizar Pagamento</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+    &copy; 2025 Setor Boneleiro - Todos os direitos reservados
+    </footer>
+
+    <script>
+        // Variáveis para seções
+        const sectionVendas = document.getElementById('vendas');
+        const sectionVagas = document.getElementById('vagas');
+        const sectionDivulgacao = document.getElementById('divulgacao');
+        const sectionPagamento = document.getElementById('pagamento');
+        const sectionCarrinho = document.getElementById('carrinho');
+
+        // Abertura e fechamento do menu lateral
+        const hamburger = document.getElementById('hamburger');
+        const menuLateral = document.getElementById('menu-lateral');
+        const overlay = document.getElementById('overlay');
+
+        function toggleMenu() {
+            menuLateral.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        hamburger.addEventListener('click', toggleMenu);
+        overlay.addEventListener('click', toggleMenu);
+
+        // Navegação entre seções
+        document.getElementById('link-vendas').addEventListener('click', (e) => {
+            e.preventDefault();
+            showSection('vendas');
+            toggleMenu();
+        });
+        document.getElementById('link-vagas').addEventListener('click', (e) => {
+            e.preventDefault();
+            showSection('vagas');
+            toggleMenu();
+        });
+        document.getElementById('link-divulgacao').addEventListener('click', (e) => {
+            e.preventDefault();
+            showSection('divulgacao');
+            toggleMenu();
+        });
+        document.getElementById('link-pagamento').addEventListener('click', (e) => {
+            e.preventDefault();
+            showSection('pagamento');
+            toggleMenu();
+        });
+
+        function showSection(sectionId) {
+            [sectionVendas, sectionVagas, sectionDivulgacao, sectionPagamento, sectionCarrinho].forEach(section => {
+                section.classList.remove('active');
+            });
+            switch(sectionId) {
+                case 'vendas': sectionVendas.classList.add('active'); break;
+                case 'vagas': sectionVagas.classList.add('active'); break;
+                case 'divulgacao': sectionDivulgacao.classList.add('active'); break;
+                case 'pagamento': sectionPagamento.classList.add('active'); break;
+                case 'carrinho': sectionCarrinho.classList.add('active'); break;
+            }
+        }
+
+        // Controle do carrinho
+        let cart = [];
+
+        function increaseQuantity(id) {
+            const input = document.getElementById(`quantity-${id}`);
+            if (parseInt(input.value) < parseInt(input.max)) {
+                input.value = parseInt(input.value) + 1;
+                updateSubtotal(id);
+            }
+        }
+
+        function decreaseQuantity(id) {
+            const input = document.getElementById(`quantity-${id}`);
+            if (parseInt(input.value) > parseInt(input.min)) {
+                input.value = parseInt(input.value) - 1;
+                updateSubtotal(id);
+            }
+        }
+
+        function updateSubtotal(id) {
+            const input = document.getElementById(`quantity-${id}`);
+            const price = parseFloat(input.dataset.price);
+            const subtotal = (parseInt(input.value) * price).toFixed(2);
+            const subtotalSpan = document.getElementById(`subtotal-${id}`);
+            subtotalSpan.textContent = `Subtotal: R$ ${subtotal.replace('.', ',')}`;
+            input.dataset.subtotal = subtotal;
+        }
+
+        function addToCart(id, name, price) {
+            const quantity = parseInt(document.getElementById(`quantity-${id}`).value);
+            if (quantity > 0) {
+                const existingIndex = cart.findIndex(item => item.id === id);
+                if (existingIndex > -1) {
+                    cart[existingIndex].quantity += quantity;
+                } else {
+                    cart.push({ id, name, price, quantity });
+                }
+                updateCartPage();
+                updateCartIconCount();
+                alert(`${quantity} x ${name} adicionado ao carrinho!`);
+            } else {
+                alert('Quantidade deve ser maior que zero.');
+            }
+        }
+
+        function updateCartPage() {
+            const ul = document.getElementById('carrinho-itens');
+            ul.innerHTML = '';
+            let total = 0;
+            cart.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = `${item.name} x ${item.quantity} - R$ ${(item.price * item.quantity).toFixed(2).replace('.', ',')}`;
+                ul.appendChild(li);
+                total += item.price * item.quantity;
+            });
+            document.getElementById('carrinho-total').textContent = `Total: R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+
+        function updateCartIconCount() {
+            const cartCount = document.getElementById('cart-count');
+            const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
+            cartCount.textContent = totalItems;
+        }
+
+        // Clique no ícone do carrinho abre a seção carrinho
+        const cartIcon = document.getElementById('cart-icon');
+        cartIcon.style.cursor = 'pointer';
+        cartIcon.addEventListener('click', () => {
+            updateCartPage();
+            showSection('carrinho');
+        });
+
+        // Inicializa preços nos inputs
+        document.querySelectorAll('.quantity-controls input').forEach(input => {
+            const priceText = input.closest('.boné').querySelector('strong').textContent;
+            const priceNumber = parseFloat(priceText.replace('R$ ', '').replace(',', '.'));
+            input.dataset.price = priceNumber;
+            updateSubtotal(input.id.split('-')[1]);
+        });
+    </script>
+</body>
+</html>
